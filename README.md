@@ -1,183 +1,216 @@
 # LLM Quantum Physics Benchmark
 
-A comprehensive benchmarking framework for evaluating Large Language Models (LLMs) on quantum physics problems. This project tests both **solvable** and **unsolvable** physics questions to assess LLM reasoning, creativity, and problem-solving capabilities.
+A comprehensive benchmarking framework for evaluating Large Language Models on quantum physics problems. This project tests both **solvable** and **unsolvable** physics questions to assess model reasoning, creativity, and problem-solving capabilities.
 
-## Overview
+## What It Does
 
-This benchmark evaluates state-of-the-art LLMs (GPT-5, Gemini Pro 2.5, Grok 4, Claude Sonnet 4.5, and DeepSeek v3) on two types of quantum physics challenges:
+This benchmark evaluates state-of-the-art LLMs (GPT-5, Gemini Pro 2.5, Claude Sonnet 4.5) on two distinct challenges:
 
 - **Solvable Questions**: Standard physics problems with known solutions from a Kaggle dataset
-- **Unsolvable Questions**: Open research questions in physics requiring novel hypotheses
+- **Unsolvable Questions**: Open research questions requiring novel hypotheses
 
-### Key Features
+### Key Capabilities
 
-- ✅ **Batch Evaluation**: Efficient parallel evaluation of multiple model responses
-- ✅ **Structured JSON Outputs**: Uses JSON schemas for reliable score extraction
-- ✅ **Incremental Reporting**: Real-time markdown report generation as analyses complete
-- ✅ **Performance Timing**: Tracks execution time for each API call
-- ✅ **Cross-Evaluation**: Models evaluate each other's responses for comprehensive assessment
-- ✅ **Deterministic Metrics**: F1 scores for objective comparison
-- ✅ **LLM-Based Metrics**: Logicality scores (1-5) from judge models
+- **Cross-Evaluation**: Every model evaluates every other model's responses for unbiased assessment
+- **Multi-Metric Analysis**: Combines 4 deterministic metrics (Token F1, METEOR, ROUGE-L, Symbol F1) with LLM-based scoring (1-5 scale)
+- **Parallel Processing**: Concurrent execution of questions and evaluations for faster results
+- **Dual Output Formats**: Individual markdown reports for detailed analysis + aggregated CSV files for data analysis
+- **Smart Question Management**: Automatically tracks completed questions and prevents reprocessing
+- **Hypothesis Ranking**: Multiple judge models independently rank creative solutions to unsolvable problems
 
 ## Project Structure
 
-```
+```text
 llm_benchmarking/
 ├── src/
-│   ├── loader/          # Dataset loading (Kaggle, JSON)
-│   ├── llm/             # LLM client and factory functions
-│   ├── evaluation/      # Deterministic and LLM-based evaluation
-│   ├── analysis/        # Solvable and unsolvable question analysis
-│   ├── reporting/       # Markdown report generation
-│   └── prompts.py       # System prompts for different tasks
+│   ├── loader/          # Kaggle and JSON dataset loading
+│   ├── llm/             # API clients and model definitions
+│   ├── evaluation/      # Metrics (F1, METEOR, etc.) and LLM judges
+│   ├── analysis/        # Question processing pipelines
+│   ├── orchestration/   # Parallel execution management
+│   ├── reporting/       # Markdown and CSV output generation
+│   ├── config.py        # Configuration and CLI flags
+│   └── prompts.py       # System prompts for different roles
 ├── data/
-│   └── unsolvable.json  # Unsolvable physics questions
-├── main.py              # Main execution script
-├── requirements.txt     # Python dependencies
-├── .env                 # Environment variables (not committed)
-└── README.md
+│   └── unsolvable.json  # Curated unsolvable questions
+├── outputs/
+│   └── v3/
+│       ├── csv/         # Aggregated metrics
+│       └── *.md         # Individual question reports
+└── main.py              # Entry point
 ```
 
-## Setup
+## Customization
+
+**Add new models:**
+
+Edit `src/llm/models.py` and `src/llm/factory.py`
+
+**Add new metrics:**
+
+Implement in `src/evaluation/deterministic.py` for algorithmic metrics, or extend `LlmEvaluator` for LLM-based scoring
+
+**Customize prompts:**
+
+Edit `src/prompts.py` to change model behavior for solving, theorizing, evaluating, or ranking
+
+## Quick Start
 
 ### Prerequisites
 
-- Python 3.10 or higher
-- Git
-- OpenRouter API key
+- Python 3.10+
+- OpenRouter API key (provides access to GPT-5, Gemini, Claude, etc.)
 - Kaggle API credentials
 
 ### Installation
 
-1. **Clone the repository**
+1. **Clone and setup:**
 
    ```bash
    git clone https://github.com/arvinduh/llm_quantum_physics.git
    cd llm_quantum_physics/llm_benchmarking
-   ```
-
-2. **Create and activate a virtual environment**
-
-   **Windows (PowerShell):**
-
-   ```powershell
    python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
    ```
 
-   **macOS/Linux:**
+2. **Activate virtual environment:**
 
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate
-   ```
+   Windows: `.\.venv\Scripts\Activate.ps1`
 
-3. **Install dependencies**
+   Mac/Linux: `source .venv/bin/activate`
+
+3. **Install dependencies:**
 
    ```bash
    pip install -r requirements.txt
    ```
 
-4. **Set up environment variables**
+4. **Configure API keys:**
 
-   Create a `.env` file in the `llm_benchmarking` directory:
+   Create `.env` file:
 
    ```env
-   # OpenRouter API Key
-   OPENROUTER_API_KEY=your_openrouter_api_key_here
-
-   # Kaggle Credentials
-   KAGGLE_USERNAME=your_kaggle_username
-   KAGGLE_KEY=your_kaggle_api_key
+   OPENROUTER_API_KEY=your_key_here
+   KAGGLE_USERNAME=your_username
+   KAGGLE_KEY=your_kaggle_key
    ```
 
-   **Getting API Keys:**
-
-   - **OpenRouter**: Sign up at [openrouter.ai](https://openrouter.ai/) and get your API key from the dashboard
-   - **Kaggle**: Get your credentials from [kaggle.com/settings/account](https://www.kaggle.com/settings/account) (under API section)
+   Get your keys from [openrouter.ai](https://openrouter.ai/) and [kaggle.com/settings/account](https://www.kaggle.com/settings/account)
 
 ## Usage
 
-### Running the Benchmark
-
-Run the full benchmark with default settings:
+**Run the benchmark:**
 
 ```bash
-python main.py
-```
-
-### Configuration Options
-
-**Specify the number of solvable questions to analyze:**
-
-```bash
+# 5 solvable questions
 python main.py --solvable_iterations=5
+
+# 3 unsolvable questions
+python main.py --solvable_iterations=0 --unsolvable_iterations=3
+
+# Both types
+python main.py --solvable_iterations=10 --unsolvable_iterations=3
 ```
 
-**Customize models used** (edit `src/llm/factory.py`):
+**Customize models** (edit `src/llm/factory.py`):
 
 ```python
 DEFAULT_MODELS = [
   Model.GEMINI_PRO_2_5,
   Model.GPT_5,
-  Model.GROK_4,
+  Model.CLAUDE_SONNET_4_5,
 ]
 ```
 
-### Output
+Available models: `GPT_5`, `GEMINI_PRO_2_5`, `CLAUDE_SONNET_4_5`, `GROK_4`, `DEEP_SEEK_3`
 
-The benchmark generates two markdown reports:
+## Output
 
-- `solvable_report.md` - Analysis of solvable questions with:
+All results go to `outputs/v3/` (configurable in `src/config.py`):
 
-  - Question and ground truth answer
-  - Model responses
-  - F1 scores and LLM evaluation scores in a comparison table
+**Markdown Reports** - One file per question with complete analysis:
 
-- `unsolvable_report.md` - Analysis of unsolvable questions with:
-  - Question and generated hypotheses from each model
-  - Rankings from judge models
+- `solvable_{id}.md`: Question, all model responses, metrics table, evaluator reasoning, timing
+- `unsolvable_{id}.md`: Question, all hypotheses, judge rankings with explanations, timing
+
+**CSV Files** (in `csv/` subdirectory) - Aggregated metrics for analysis:
+
+- `solvable.csv`: Metrics for each model's response (Token F1, METEOR, ROUGE-L, Symbol F1, ratings)
+- `unsolvable.csv`: Rankings for each hypothesis
+- `evaluations.csv`: All evaluation metadata (times, scores)
+
+CSV files contain only IDs and numbers. Full text is in the markdown reports.
 
 ## How It Works
 
-### Solvable Questions Pipeline
+**For Solvable Questions:**
 
-1. **Load Question**: Randomly select from Kaggle physics dataset
-2. **Generate Responses**: All solver models answer the question
-3. **Calculate F1 Scores**: Compare responses to ground truth using token-based F1
-4. **Batch LLM Evaluation**: Judge models evaluate all responses simultaneously using structured JSON output
-5. **Generate Report**: Write results to markdown incrementally
+Models solve standard physics problems, then all models evaluate all solutions. You get both algorithmic metrics (Token F1, METEOR, ROUGE-L, Symbol F1) and human-like judgments (1-5 scores with reasoning) from every evaluator.
 
-### Unsolvable Questions Pipeline
+**For Unsolvable Questions:**
 
-1. **Load Questions**: Process all unsolvable questions sequentially
-2. **Generate Hypotheses**: Models propose novel solutions
-3. **Rank Hypotheses**: Judge models rank the creativity and plausibility of each hypothesis
-4. **Generate Report**: Document all hypotheses and rankings
+Models propose creative hypotheses for open physics problems, then judge models rank all hypotheses. This tests creativity and physical reasoning for problems without known solutions.
+
+**Cool Technical Features:**
+
+- **Batch Evaluation**: One API call evaluates all model responses simultaneously using structured JSON schemas
+- **Parallel Everything**: Questions, responses, and evaluations all run concurrently
+- **Smart Retry Logic**: Exponential backoff handles API errors gracefully
+- **Progress Tracking**: Automatically detects completed questions and skips them on reruns
 
 ## Architecture
 
-The codebase follows clean separation of concerns:
+The codebase follows clean separation of concerns with modular design:
 
-- **Loaders**: Abstract base class with Kaggle and JSON implementations
-- **LLM Module**: Client with retry logic, model enums, and factory functions
-- **Evaluation**: Separate modules for deterministic and LLM-based evaluation
-- **Analysis**: Independent modules for solvable and unsolvable question workflows
-- **Reporting**: Centralized markdown generation utilities
+### Core Modules
 
-## Development
+**Data Loading (`src/loader/`):**
 
-### Adding New Models
+- Abstract `BaseLoader` class with standardized interface
+- `KaggleLoader`: Integrates with Kaggle API, downloads and caches datasets, tracks random selection history
+- `JsonLoader`: Parses JSON files, provides sequential iteration with completion tracking
 
-Edit `src/llm/models.py` to add new model enums, then update `DEFAULT_MODELS` in `src/llm/factory.py`.
+**LLM Infrastructure (`src/llm/`):**
 
-### Adding New Metrics
+- `Model` enum: Centralized model definitions with OpenRouter identifiers
+- `LlmClient`:
+  - Exponential backoff retry logic with configurable attempts
+  - Detailed error parsing and logging
+  - Structured output support (JSON Schema enforcement)
+  - Per-call timing measurement
+- Factory functions: Role-specific client initialization (solver, theorist, evaluator, ranker)
 
-Implement new evaluation functions in `src/evaluation/deterministic.py` or extend `LlmEvaluator` in `src/evaluation/llm_evaluator.py`.
+**Evaluation Systems (`src/evaluation/`):**
 
-### Custom System Prompts
+- `deterministic.py`: Pure algorithmic metrics (Token F1, METEOR, ROUGE-L, Symbol F1)
+- `LlmEvaluator`:
+  - Batch evaluation mode: Single API call evaluates all model responses
+  - Hypothesis ranking with structured JSON schema
+  - Error handling and malformed response recovery
 
-Modify prompts in `src/prompts.py` to change model behavior.
+**Analysis Workflows (`src/analysis/`):**
+
+- `solvable.py`: Complete pipeline for standard physics problems
+- `unsolvable.py`: Complete pipeline for open research questions
+- Data models: Strongly-typed dataclasses for reports, responses, evaluations, rankings
+
+**Orchestration (`src/orchestration/`):**
+
+- `BenchmarkRunner`: Manages parallel execution of multiple iterations
+- ThreadPoolExecutor integration with progress tracking
+- Graceful error handling and keyboard interrupt support
+
+**Reporting (`src/reporting/`):**
+
+- `markdown_writer.py`: Incremental report generation (thread-safe)
+- `csv_writer.py`: Aggregated CSV exports in `/csv` subdirectory (metrics only)
+
+### Design Patterns
+
+- **Dependency Injection**: Clients and datasets injected into analysis functions
+- **Factory Pattern**: Centralized model initialization with role-specific prompts
+- **Strategy Pattern**: Abstract loaders with concrete implementations
+- **Data Classes**: Immutable, type-safe data models throughout
+- **Separation of Concerns**: Clear boundaries between loading, generation, evaluation, and reporting
 
 ## Contributing
 
