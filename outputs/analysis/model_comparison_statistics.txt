@@ -1,0 +1,80 @@
+================================================================================
+MODEL COMPARISON ANALYSIS - STATISTICAL SUMMARY
+================================================================================
+
+Dataset: v3 - 5 solvable physics questions
+Models compared: anthropic/claude-sonnet-4.5, openai/gpt-5, google/gemini-2.5-pro
+
+RESPONSE TIME ANALYSIS:
+--------------------------------------------------------------------------------
+claude-sonnet-4.5:
+  Mean: 19.66s ± 8.71s
+  Range: 12.47s - 32.30s
+gemini-2.5-pro:
+  Mean: 37.58s ± 13.43s
+  Range: 22.57s - 56.43s
+gpt-5:
+  Mean: 50.60s ± 26.43s
+  Range: 19.61s - 88.31s
+
+
+METEOR SCORE ANALYSIS:
+--------------------------------------------------------------------------------
+claude-sonnet-4.5:
+  Mean: 0.3215 ± 0.0652
+  Range: 0.2246 - 0.3737
+gemini-2.5-pro:
+  Mean: 0.3360 ± 0.0396
+  Range: 0.3115 - 0.4061
+gpt-5:
+  Mean: 0.2731 ± 0.0527
+  Range: 0.2081 - 0.3206
+
+
+AVERAGE LLM RATING ANALYSIS:
+--------------------------------------------------------------------------------
+claude-sonnet-4.5:
+  Mean: 4.933/5.0 ± 0.149
+  Range: 4.667 - 5.000
+gemini-2.5-pro:
+  Mean: 4.867/5.0 ± 0.298
+  Range: 4.333 - 5.000
+gpt-5:
+  Mean: 4.933/5.0 ± 0.149
+  Range: 4.667 - 5.000
+
+
+EFFICIENCY METRICS (Quality per Second):
+--------------------------------------------------------------------------------
+claude-sonnet-4.5: 0.01895 METEOR/second
+gemini-2.5-pro: 0.01015 METEOR/second
+gpt-5: 0.00675 METEOR/second
+
+
+CORRELATION ANALYSIS:
+--------------------------------------------------------------------------------
+claude-sonnet-4.5:
+  Time vs METEOR: r=-0.120
+  Time vs Rating: r=-0.812
+gpt-5:
+  Time vs METEOR: r=0.269
+  Time vs Rating: r=-0.798
+gemini-2.5-pro:
+  Time vs METEOR: r=-0.577
+  Time vs Rating: r=-0.785
+
+================================================================================
+KEY INSIGHTS:
+================================================================================
+
+1. SPEED: claude-sonnet-4.5 is fastest (19.66s avg), gpt-5 is slowest (50.60s avg)
+   Speed difference: 2.6x
+
+2. QUALITY (METEOR): gemini-2.5-pro has highest score (0.3360), gpt-5 has lowest (0.2731)
+   Quality difference: 23.0%
+
+3. EFFICIENCY TRADEOFF: Faster models don't necessarily produce lower quality.
+   The time-quality relationship varies by model, suggesting different
+   optimization strategies (speed vs thoroughness).
+
+================================================================================

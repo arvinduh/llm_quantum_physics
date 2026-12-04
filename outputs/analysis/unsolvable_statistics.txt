@@ -1,0 +1,60 @@
+================================================================================
+UNSOLVABLE QUESTIONS ANALYSIS - STATISTICAL SUMMARY
+================================================================================
+
+Dataset: v3 - 3 unsolvable physics research questions
+Models: anthropic/claude-sonnet-4.5, google/gemini-2.5-pro, openai/gpt-5
+
+RANKING OVERVIEW:
+--------------------------------------------------------------------------------
+Ranking scale: 1 = Best hypothesis, 2 = Middle, 3 = Worst
+(Rankings of 0 indicate the model didn't rank that response)
+
+AVERAGE RANKINGS BY RESPONSE MODEL:
+--------------------------------------------------------------------------------
+
+claude-sonnet-4.5 (as hypothesis writer):
+  Ranked by claude-sonnet-4.5: 0.00
+  Ranked by gemini-2.5-pro: 2.67
+  Ranked by gpt-5: 2.67
+
+gemini-2.5-pro (as hypothesis writer):
+  Ranked by claude-sonnet-4.5: 0.00
+  Ranked by gemini-2.5-pro: 2.33
+  Ranked by gpt-5: 2.33
+
+gpt-5 (as hypothesis writer):
+  Ranked by claude-sonnet-4.5: 0.00
+  Ranked by gemini-2.5-pro: 1.00
+  Ranked by gpt-5: 1.00
+
+
+SELF-BIAS ANALYSIS:
+--------------------------------------------------------------------------------
+Do models rank their own hypotheses differently than peers do?
+
+gemini-2.5-pro:
+  Self-rank: 2.33
+  Peer-rank: 2.33
+  Bias: +0.00 (neutral - ranks itself similarly to peers)
+
+gpt-5:
+  Self-rank: 1.00
+  Peer-rank: 1.00
+  Bias: +0.00 (neutral - ranks itself similarly to peers)
+
+
+================================================================================
+KEY INSIGHTS:
+================================================================================
+
+1. RANKING CONSISTENCY: Check if all judges agree on the best hypotheses
+   or if there's significant disagreement (visible in heatmap colors)
+
+2. SELF-BIAS: Models may show modesty (rank themselves worse) or
+   overconfidence (rank themselves better) compared to peer evaluations
+
+3. JUDGE AGREEMENT: High correlation between judges suggests objective
+   quality differences; low correlation suggests subjective preferences
+
+================================================================================
