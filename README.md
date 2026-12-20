@@ -1,193 +1,98 @@
-# LLM Quantum Physics Benchmark
+# LLM Physics Benchmark
 
-A comprehensive benchmarking framework for evaluating Large Language Models (LLMs) on quantum physics problems. This project tests both **solvable** and **unsolvable** physics questions to assess LLM reasoning, creativity, and problem-solving capabilities.
+A small benchmark of three LLMs on physics questions, run through
+[OpenRouter](https://openrouter.ai/):
 
-## Overview
+- **Solvable questions**: textbook-style problems with a worked answer,
+  sampled at random from the Kaggle
+  [physicsqa](https://www.kaggle.com/datasets/mohammadbinaftab/physicsqa)
+  dataset (mostly classical physics: circuits, fields, mechanics).
+- **Open questions**: three open problems in particle and quantum field theory
+  (the stability of the electron, a Higgs boson made of gauge bosons,
+  anharmonic waves in field theory), in [`data/unsolvable.json`](data/unsolvable.json).
+  Models propose a hypothesis; there is no right answer.
 
-This benchmark evaluates state-of-the-art LLMs (GPT-5, Gemini Pro 2.5, Grok 4, Claude Sonnet 4.5, and DeepSeek v3) on two types of quantum physics challenges:
+Models: GPT-5, Gemini 2.5 Pro and Claude Sonnet 4.5 (`src/llm/factory.py`).
+Every model answers, and every model also judges, its own answers included.
 
-- **Solvable Questions**: Standard physics problems with known solutions from a Kaggle dataset
-- **Unsolvable Questions**: Open research questions in physics requiring novel hypotheses
+## How answers are scored
 
-### Key Features
+**Solvable questions** get four automatic scores against the worked answer
+(`src/evaluation/deterministic.py`) and a 1-5 rating from each judge:
 
-- ✅ **Batch Evaluation**: Efficient parallel evaluation of multiple model responses
-- ✅ **Structured JSON Outputs**: Uses JSON schemas for reliable score extraction
-- ✅ **Incremental Reporting**: Real-time markdown report generation as analyses complete
-- ✅ **Performance Timing**: Tracks execution time for each API call
-- ✅ **Cross-Evaluation**: Models evaluate each other's responses for comprehensive assessment
-- ✅ **Deterministic Metrics**: F1 scores for objective comparison
-- ✅ **LLM-Based Metrics**: Logicality scores (1-5) from judge models
+| Score     | What it measures                                                       |
+| --------- | ---------------------------------------------------------------------- |
+| Token F1  | Word overlap with the worked answer                                    |
+| Symbol F1 | Overlap of numbers, units, operators, Greek letters and LaTeX commands |
+| ROUGE-L   | Longest common word sequence                                           |
+| METEOR    | Word overlap allowing stems and synonyms                               |
+| Rating    | Each judge model's 1-5 score for correctness and reasoning             |
 
-## Project Structure
+**Open questions** are ranked by each judge model from most to least
+insightful, with an explanation.
 
-```
-llm_benchmarking/
-├── src/
-│   ├── loader/          # Dataset loading (Kaggle, JSON)
-│   ├── llm/             # LLM client and factory functions
-│   ├── evaluation/      # Deterministic and LLM-based evaluation
-│   ├── analysis/        # Solvable and unsolvable question analysis
-│   ├── reporting/       # Markdown report generation
-│   └── prompts.py       # System prompts for different tasks
-├── data/
-│   └── unsolvable.json  # Unsolvable physics questions
-├── main.py              # Main execution script
-├── requirements.txt     # Python dependencies
-├── .env                 # Environment variables (not committed)
-└── README.md
-```
+Judges reply through OpenRouter's strict JSON-schema structured output, so a
+rating or ranking is parsed as data rather than scraped from prose.
 
-## Setup
+## Results
 
-### Prerequisites
+Each run writes one markdown report per question, with the question, the
+answers, the score table and every judge's reasoning, to `outputs/`. The
+third run also wrote CSVs:
 
-- Python 3.10 or higher
-- Git
-- OpenRouter API key
-- Kaggle API credentials
+- [`outputs/v3/`](outputs/v3): 5 solvable questions and the 3 open ones.
+  [`csv/solvable.csv`](outputs/v3/csv/solvable.csv) has every score,
+  [`csv/evaluations.csv`](outputs/v3/csv/evaluations.csv) every judge call and
+  [`csv/unsolvable.csv`](outputs/v3/csv/unsolvable.csv) the rankings.
+- [`outputs/v1/`](outputs/v1) and [`outputs/v2/`](outputs/v2): earlier runs
+  (9 and 5 solvable questions), reports only.
 
-### Installation
+Known gap: in v3, Claude Sonnet 4.5's ranking calls for the three open
+questions failed, so those rankings come from GPT-5 and Gemini 2.5 Pro only
+(the failure is recorded in each report and as rank 0 in the CSV).
 
-1. **Clone the repository**
+`tests/test_v3_results.py` re-scores every saved v3 answer with the current
+code and checks the four automatic scores match the CSV, and that every model
+judged every answer, its own included. CI runs it on each PR; it needs no API
+keys.
 
-   ```bash
-   git clone https://github.com/arvinduh/llm_quantum_physics.git
-   cd llm_quantum_physics/llm_benchmarking
-   ```
+## Running it
 
-2. **Create and activate a virtual environment**
-
-   **Windows (PowerShell):**
-
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
-
-   **macOS/Linux:**
-
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate
-   ```
-
-3. **Install dependencies**
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Set up environment variables**
-
-   Create a `.env` file in the `llm_benchmarking` directory:
-
-   ```env
-   # OpenRouter API Key
-   OPENROUTER_API_KEY=your_openrouter_api_key_here
-
-   # Kaggle Credentials
-   KAGGLE_USERNAME=your_kaggle_username
-   KAGGLE_KEY=your_kaggle_api_key
-   ```
-
-   **Getting API Keys:**
-
-   - **OpenRouter**: Sign up at [openrouter.ai](https://openrouter.ai/) and get your API key from the dashboard
-   - **Kaggle**: Get your credentials from [kaggle.com/settings/account](https://www.kaggle.com/settings/account) (under API section)
-
-## Usage
-
-### Running the Benchmark
-
-Run the full benchmark with default settings:
+Needs Python 3.10+, an OpenRouter API key and Kaggle credentials (to download
+the dataset).
 
 ```bash
-python main.py
+pip install -r requirements.txt
+cp .env.example .env    # then fill in OPENROUTER_API_KEY, KAGGLE_USERNAME, KAGGLE_KEY
+python main.py --solvable_iterations=5 --unsolvable_iterations=3
 ```
 
-### Configuration Options
+Questions run in parallel (`MAX_PARALLEL_WORKERS` in `src/config.py`), and
+API calls retry on transient and network errors. Reports go to
+`outputs/v3` (`OUTPUT_DIR` in `src/config.py`). To change the models, edit
+`DEFAULT_MODELS` in `src/llm/factory.py`; `src/llm/models.py` also lists Grok 4
+and DeepSeek V3, which were not used in these runs.
 
-**Specify the number of solvable questions to analyze:**
+To check the v3 numbers:
 
 ```bash
-python main.py --solvable_iterations=5
+pip install pytest
+python -m pytest -q
 ```
 
-**Customize models used** (edit `src/llm/factory.py`):
+## Layout
 
-```python
-DEFAULT_MODELS = [
-  Model.GEMINI_PRO_2_5,
-  Model.GPT_5,
-  Model.GROK_4,
-]
 ```
-
-### Output
-
-The benchmark generates two markdown reports:
-
-- `solvable_report.md` - Analysis of solvable questions with:
-
-  - Question and ground truth answer
-  - Model responses
-  - F1 scores and LLM evaluation scores in a comparison table
-
-- `unsolvable_report.md` - Analysis of unsolvable questions with:
-  - Question and generated hypotheses from each model
-  - Rankings from judge models
-
-## How It Works
-
-### Solvable Questions Pipeline
-
-1. **Load Question**: Randomly select from Kaggle physics dataset
-2. **Generate Responses**: All solver models answer the question
-3. **Calculate F1 Scores**: Compare responses to ground truth using token-based F1
-4. **Batch LLM Evaluation**: Judge models evaluate all responses simultaneously using structured JSON output
-5. **Generate Report**: Write results to markdown incrementally
-
-### Unsolvable Questions Pipeline
-
-1. **Load Questions**: Process all unsolvable questions sequentially
-2. **Generate Hypotheses**: Models propose novel solutions
-3. **Rank Hypotheses**: Judge models rank the creativity and plausibility of each hypothesis
-4. **Generate Report**: Document all hypotheses and rankings
-
-## Architecture
-
-The codebase follows clean separation of concerns:
-
-- **Loaders**: Abstract base class with Kaggle and JSON implementations
-- **LLM Module**: Client with retry logic, model enums, and factory functions
-- **Evaluation**: Separate modules for deterministic and LLM-based evaluation
-- **Analysis**: Independent modules for solvable and unsolvable question workflows
-- **Reporting**: Centralized markdown generation utilities
-
-## Development
-
-### Adding New Models
-
-Edit `src/llm/models.py` to add new model enums, then update `DEFAULT_MODELS` in `src/llm/factory.py`.
-
-### Adding New Metrics
-
-Implement new evaluation functions in `src/evaluation/deterministic.py` or extend `LlmEvaluator` in `src/evaluation/llm_evaluator.py`.
-
-### Custom System Prompts
-
-Modify prompts in `src/prompts.py` to change model behavior.
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+main.py                 entry point: load data, run questions, write CSVs
+src/loader/             Kaggle and JSON question loaders
+src/llm/                OpenRouter client (retries) and model list
+src/prompts.py          solver, theorist and judge prompts
+src/analysis/           solvable and open-question workflows
+src/evaluation/         automatic scores and LLM judging
+src/orchestration/      parallel runner
+src/reporting/          markdown and CSV writers
+```
 
 ## License
 
-MIT License
-
-## Acknowledgments
-
-- Physics dataset from [Kaggle - mohammadbinaftab/physicsqa](https://www.kaggle.com/datasets/mohammadbinaftab/physicsqa)
-- LLM APIs provided by [OpenRouter](https://openrouter.ai/)
+MIT
