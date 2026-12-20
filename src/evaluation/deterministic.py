@@ -10,15 +10,17 @@ from rouge_score import rouge_scorer
 
 from src.evaluation.models import EvaluationScore
 
-# Download required NLTK data (will only download once)
-try:
-  nltk.data.find("tokenizers/punkt")
-except LookupError:
-  nltk.download("punkt", quiet=True)
-try:
-  nltk.data.find("corpora/wordnet")
-except LookupError:
-  nltk.download("wordnet", quiet=True)
+# Download required NLTK data (will only download once). NLTK 3.9+ tokenizes
+# with punkt_tab; without it METEOR silently comes back as None.
+for _path, _package in [
+  ("tokenizers/punkt", "punkt"),
+  ("tokenizers/punkt_tab", "punkt_tab"),
+  ("corpora/wordnet", "wordnet"),
+]:
+  try:
+    nltk.data.find(_path)
+  except LookupError:
+    nltk.download(_package, quiet=True)
 
 
 def _tokenize(text: str) -> Counter:
